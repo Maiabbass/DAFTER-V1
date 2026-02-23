@@ -1,0 +1,402 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if action == 'create' %}إنشاء فاتورة جديدة{% else %}تعديل فاتورة{% endif %} - دفتر
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .invoice-line-row {
+        border-bottom: 1px solid #eee;
+        padding: 15px 0;
+    }
+    .invoice-line-row:last-child {
+        border-bottom: none;
+    }
+    .line-totals {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 20px;
+    }
+    .delete-row {
+        color: #dc3545;
+        cursor: pointer;
+    }
+    .delete-row:hover {
+        color: #c82333;
+    }
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>
+                        {% if action == 'create' %}
+                            إنشاء فاتورة جديدة
+                        {% else %}
+                            تعديل فاتورة رقم {{ invoice.serial_number }}
+                        {% endif %}
+                    </h2>
+                    <p class="text-muted mb-0">{{ company.name }}</p>
+                </div>
+                <div>
+                    <a href="{% url 'invoices:list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>العودة للقائمة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" novalidate id="invoice-form">
+        {% csrf_token %}
+        
+        <!-- Invoice Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">معلومات الفاتورة</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                {{ form.invoice_type.label_tag }}
+                                {{ form.invoice_type }}
+                                {% if form.invoice_type.errors %}
+                                    <div class="text-danger small">{{ form.invoice_type.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.account.label_tag }}
+                                {{ form.account }}
+                                {% if form.account.errors %}
+                                    <div class="text-danger small">{{ form.account.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                {{ form.date.label_tag }}
+                                {{ form.date }}
+                                {% if form.date.errors %}
+                                    <div class="text-danger small">{{ form.date.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                {{ form.currency.label_tag }}
+                                {{ form.currency }}
+                                {% if form.currency.errors %}
+                                    <div class="text-danger small">{{ form.currency.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                {{ form.currency_rate.label_tag }}
+                                {{ form.currency_rate }}
+                                {% if form.currency_rate.errors %}
+                                    <div class="text-danger small">{{ form.currency_rate.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.payment_method.label_tag }}
+                                {{ form.payment_method }}
+                                {% if form.payment_method.errors %}
+                                    <div class="text-danger small">{{ form.payment_method.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6" id="cash-account-field" style="display: none;">
+                                {{ form.cash_account.label_tag }}
+                                {{ form.cash_account }}
+                                {% if form.cash_account.errors %}
+                                    <div class="text-danger small">{{ form.cash_account.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice Lines -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">أسطر الفاتورة</h5>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="add-line">
+                            <i class="fas fa-plus me-1"></i>إضافة سطر
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        {{ formset.management_form }}
+                        <div id="invoice-lines">
+                            {% for line_form in formset %}
+                                <div class="invoice-line-row" data-form-index="{{ forloop.counter0 }}">
+                                    {% for hidden in line_form.hidden_fields %}
+                                        {{ hidden }}
+                                    {% endfor %}
+                                    
+                                    <div class="row g-3 align-items-end">
+                                        <div class="col-md-3">
+                                            {{ line_form.material.label_tag }}
+                                            {{ line_form.material }}
+                                            {% if line_form.material.errors %}
+                                                <div class="text-danger small">{{ line_form.material.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-2">
+                                            {{ line_form.quantity.label_tag }}
+                                            {{ line_form.quantity }}
+                                            {% if line_form.quantity.errors %}
+                                                <div class="text-danger small">{{ line_form.quantity.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-2">
+                                            {{ line_form.unit_price.label_tag }}
+                                            {{ line_form.unit_price }}
+                                            {% if line_form.unit_price.errors %}
+                                                <div class="text-danger small">{{ line_form.unit_price.errors }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">إجمالي السطر</label>
+                                            <input type="text" class="form-control line-total" readonly value="0.00">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">&nbsp;</label>
+                                            <div class="d-flex gap-1">
+                                                <button type="button" class="btn btn-sm btn-outline-danger delete-line">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                                {% if line_form.DELETE %}
+                                                    {{ line_form.DELETE }}
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <!-- Empty form template (hidden) -->
+                        <div id="empty-form" style="display: none;">
+                            <!-- This will be filled by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Invoice Totals -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <!-- Notes -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">ملاحظات إضافية</h6>
+                    </div>
+                    <div class="card-body">
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                            <div class="text-danger small">{{ form.notes.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <!-- Totals -->
+                <div class="card line-totals">
+                    <div class="card-body">
+                        <div class="row mb-2">
+                            <div class="col-6"><strong>المجموع الفرعي:</strong></div>
+                            <div class="col-6 text-end" id="subtotal">0.00</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-6">
+                                {{ form.discount_type.label_tag }}
+                                {{ form.discount_type }}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.discount_value.label_tag }}
+                                {{ form.discount_value }}
+                            </div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-6">خصم:</div>
+                            <div class="col-6 text-end" id="discount-amount">0.00</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-md-12">
+                                {{ form.tax_amount.label_tag }}
+                                {{ form.tax_amount }}
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-6"><strong>الإجمالي:</strong></div>
+                            <div class="col-6 text-end"><strong id="total">0.00</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Errors -->
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if formset.non_form_errors %}
+            <div class="alert alert-danger">
+                {% for error in formset.non_form_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Action Buttons -->
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="{% url 'invoices:list' %}" class="btn btn-outline-secondary">إلغاء</a>
+                    <button type="submit" name="save_draft" class="btn btn-outline-primary">حفظ كمسودة</button>
+                    <button type="submit" name="save_and_post" class="btn btn-success">حفظ وترحيل</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Show/hide cash account field based on payment method
+    const paymentMethodField = document.getElementById('id_payment_method');
+    const cashAccountField = document.getElementById('cash-account-field');
+    
+    function toggleCashAccount() {
+        if (paymentMethodField.value === 'cash') {
+            cashAccountField.style.display = 'block';
+        } else {
+            cashAccountField.style.display = 'none';
+        }
+    }
+    
+    paymentMethodField.addEventListener('change', toggleCashAccount);
+    toggleCashAccount(); // Initial check
+    
+    // Calculate line totals
+    function calculateLineTotal(row) {
+        const quantity = parseFloat(row.querySelector('[name*="quantity"]').value) || 0;
+        const unitPrice = parseFloat(row.querySelector('[name*="unit_price"]').value) || 0;
+        
+        const lineTotal = quantity * unitPrice;
+        row.querySelector('.line-total').value = lineTotal.toFixed(2);
+        
+        calculateInvoiceTotal();
+    }
+    
+    // Calculate invoice total
+    function calculateInvoiceTotal() {
+        let subtotal = 0;
+        
+        document.querySelectorAll('.line-total').forEach(function(field) {
+            subtotal += parseFloat(field.value) || 0;
+        });
+        
+        const discountType = document.getElementById('id_discount_type').value;
+        const discountValue = parseFloat(document.getElementById('id_discount_value').value) || 0;
+        const taxAmount = parseFloat(document.getElementById('id_tax_amount').value) || 0;
+        
+        let discountAmount = 0;
+        if (discountType === 'percent') {
+            discountAmount = (subtotal * discountValue) / 100;
+        } else if (discountType === 'amount') {
+            discountAmount = discountValue;
+        }
+        
+        const total = subtotal - discountAmount + taxAmount;
+        
+        document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+        document.getElementById('discount-amount').textContent = discountAmount.toFixed(2);
+        document.getElementById('total').textContent = total.toFixed(2);
+    }
+    
+    // Add event listeners for calculation
+    document.addEventListener('input', function(e) {
+        if (e.target.name && (
+            e.target.name.includes('quantity') ||
+            e.target.name.includes('unit_price') ||
+            e.target.name === 'discount_value' ||
+            e.target.name === 'tax_amount'
+        )) {
+            if (e.target.name.includes('quantity') || e.target.name.includes('unit_price')) {
+                const row = e.target.closest('.invoice-line-row');
+                if (row) calculateLineTotal(row);
+            } else {
+                calculateInvoiceTotal();
+            }
+        }
+    });
+    
+    document.addEventListener('change', function(e) {
+        if (e.target.name && e.target.name === 'discount_type') {
+            calculateInvoiceTotal();
+        }
+    });
+    
+    // Delete line functionality
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('delete-line') || e.target.closest('.delete-line')) {
+            e.preventDefault();
+            const row = e.target.closest('.invoice-line-row');
+            if (row) {
+                const deleteCheckbox = row.querySelector('[name*="DELETE"]');
+                if (deleteCheckbox) {
+                    deleteCheckbox.checked = true;
+                }
+                row.style.display = 'none';
+                calculateInvoiceTotal();
+            }
+        }
+    });
+    
+    // Material selection - load price
+    document.addEventListener('change', function(e) {
+        if (e.target.name && e.target.name.includes('material')) {
+            const materialId = e.target.value;
+            if (materialId) {
+                const row = e.target.closest('.invoice-line-row');
+                const unitPriceField = row.querySelector('[name*="unit_price"]');
+                
+                fetch(`{% url 'invoices:material_info' %}?material_id=${materialId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.price) {
+                            unitPriceField.value = data.price;
+                            calculateLineTotal(row);
+                        }
+                    })
+                    .catch(error => console.error('Error:', error));
+            }
+        }
+    });
+    
+    // Initial calculation
+    document.querySelectorAll('.invoice-line-row').forEach(calculateLineTotal);
+});
+</script>
+{% endblock %}

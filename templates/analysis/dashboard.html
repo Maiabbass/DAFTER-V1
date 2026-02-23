@@ -1,0 +1,522 @@
+{% extends 'base.html' %}
+
+{% block title %}التحليل والذكاء التجاري - دفتر{% endblock %}
+
+{% block extra_css %}
+<style>
+    .analysis-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .analysis-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    .metric-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 1rem;
+    }
+    .insight-positive {
+        border-left: 4px solid #28a745;
+        background-color: #d4edda;
+    }
+    .insight-warning {
+        border-left: 4px solid #ffc107;
+        background-color: #fff3cd;
+    }
+    .insight-critical {
+        border-left: 4px solid #dc3545;
+        background-color: #f8d7da;
+    }
+    .ai-badge {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        color: white;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.5rem;
+        font-size: 0.75rem;
+    }
+    .health-score {
+        font-size: 3rem;
+        font-weight: bold;
+    }
+    .health-good { color: #28a745; }
+    .health-fair { color: #ffc107; }
+    .health-poor { color: #dc3545; }
+    .chart-container {
+        position: relative;
+        height: 300px;
+        margin: 1rem 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2><i class="fas fa-chart-line me-2"></i>التحليل والذكاء التجاري</h2>
+                    <p class="text-muted mb-0">رؤى شاملة وتحليل مدعوم بالذكاء الاصطناعي لـ {{ company.name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-primary" onclick="refreshData()">
+                        <i class="fas fa-sync-alt me-2"></i>تحديث البيانات
+                    </button>
+                    <div class="dropdown">
+                        <button class="btn btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-download me-2"></i>تصدير
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="exportAnalysis('excel')">
+                                <i class="fas fa-file-excel me-2"></i>Excel
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="exportAnalysis('pdf')">
+                                <i class="fas fa-file-pdf me-2"></i>PDF
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Period Selection -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            {{ period_form.period_months.label_tag }}
+                            {{ period_form.period_months }}
+                        </div>
+                        <div class="col-md-3">
+                            {{ period_form.focus_area.label_tag }}
+                            {{ period_form.focus_area }}
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                {{ period_form.include_predictions }}
+                                {{ period_form.include_predictions.label_tag }}
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-analytics me-2"></i>تحديث التحليل
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Business Health Score -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card analysis-card border-0 shadow">
+                <div class="card-body text-center">
+                    <h5 class="card-title">مؤشر الصحة التجارية</h5>
+                    {% with score=dashboard_data.insights.summary.health_score %}
+                    <div class="health-score {% if score >= 70 %}health-good{% elif score >= 50 %}health-fair{% else %}health-poor{% endif %}">
+                        {{ score }}
+                    </div>
+                    <small class="text-muted">من 100</small>
+                    <div class="mt-3">
+                        {% if score >= 70 %}
+                            <span class="badge bg-success">ممتاز</span>
+                        {% elif score >= 50 %}
+                            <span class="badge bg-warning">جيد</span>
+                        {% else %}
+                            <span class="badge bg-danger">يحتاج تحسين</span>
+                        {% endif %}
+                    </div>
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card metric-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-lightbulb fa-2x mb-2"></i>
+                            <h4>{{ dashboard_data.insights.summary.total_insights }}</h4>
+                            <small>رؤى إيجابية</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card metric-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                            <h4>{{ dashboard_data.insights.summary.total_warnings }}</h4>
+                            <small>تحذيرات</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card metric-card">
+                        <div class="card-body text-center">
+                            <i class="fas fa-tasks fa-2x mb-2"></i>
+                            <h4>{{ dashboard_data.insights.summary.total_recommendations }}</h4>
+                            <small>توصيات</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Insights -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card analysis-card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">الرؤى الأساسية</h5>
+                    <span class="ai-badge">
+                        <i class="fas fa-robot me-1"></i>مدعوم بالذكاء الاصطناعي
+                    </span>
+                </div>
+                <div class="card-body">
+                    <!-- Positive Insights -->
+                    {% for insight in dashboard_data.insights.insights %}
+                        <div class="alert insight-{{ insight.type }} mb-2">
+                            <div class="d-flex align-items-start">
+                                <i class="fas fa-lightbulb me-2 mt-1"></i>
+                                <div>
+                                    <strong>{{ insight.title }}</strong>
+                                    <p class="mb-0">{{ insight.message }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="text-center py-3">
+                            <i class="fas fa-chart-line fa-2x text-muted mb-2"></i>
+                            <p class="text-muted">جاري تحليل البيانات...</p>
+                        </div>
+                    {% endfor %}
+
+                    <!-- Warnings -->
+                    {% for warning in dashboard_data.insights.warnings %}
+                        <div class="alert insight-{{ warning.type }} mb-2">
+                            <div class="d-flex align-items-start">
+                                <i class="fas fa-exclamation-triangle me-2 mt-1"></i>
+                                <div>
+                                    <strong>{{ warning.title }}</strong>
+                                    <p class="mb-0">{{ warning.message }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Active Alerts -->
+        <div class="col-md-4">
+            <div class="card analysis-card">
+                <div class="card-header">
+                    <h5 class="mb-0">التنبيهات النشطة</h5>
+                </div>
+                <div class="card-body">
+                    {% for alert in dashboard_data.alerts.alerts %}
+                        <div class="alert alert-{{ alert.type }} alert-sm mb-2 p-2">
+                            <div class="d-flex align-items-center">
+                                {% if alert.type == 'critical' %}
+                                    <i class="fas fa-exclamation-circle text-danger me-2"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle text-warning me-2"></i>
+                                {% endif %}
+                                <div>
+                                    <small><strong>{{ alert.title }}</strong></small>
+                                    <br><small class="text-muted">{{ alert.message }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="text-center py-3">
+                            <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                            <p class="text-muted mb-0">لا توجد تنبيهات</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Trends Charts -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card analysis-card">
+                <div class="card-header">
+                    <h5 class="mb-0">اتجاهات الإيرادات</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                    {% with revenue=dashboard_data.financial_trends.revenue %}
+                        <div class="d-flex justify-content-between mt-3">
+                            <div>
+                                <small class="text-muted">إجمالي الإيرادات</small>
+                                <br><strong>{{ revenue.total_revenue|floatformat:2 }}</strong>
+                            </div>
+                            <div>
+                                <small class="text-muted">متوسط شهري</small>
+                                <br><strong>{{ revenue.average_monthly|floatformat:2 }}</strong>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted">الاتجاه</small>
+                                <br>
+                                {% if revenue.trend_direction == 'up' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-arrow-up me-1"></i>نمو {{ revenue.trend_percentage|floatformat:1 }}%
+                                    </span>
+                                {% elif revenue.trend_direction == 'down' %}
+                                    <span class="badge bg-danger">
+                                        <i class="fas fa-arrow-down me-1"></i>انخفاض {{ revenue.trend_percentage|floatformat:1 }}%
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-minus me-1"></i>مستقر
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card analysis-card">
+                <div class="card-header">
+                    <h5 class="mb-0">اتجاهات المصروفات</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                    {% with expenses=dashboard_data.financial_trends.expenses %}
+                        <div class="d-flex justify-content-between mt-3">
+                            <div>
+                                <small class="text-muted">إجمالي المصروفات</small>
+                                <br><strong>{{ expenses.total_expenses|floatformat:2 }}</strong>
+                            </div>
+                            <div>
+                                <small class="text-muted">متوسط شهري</small>
+                                <br><strong>{{ expenses.average_monthly|floatformat:2 }}</strong>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted">الاتجاه</small>
+                                <br>
+                                {% if expenses.trend_direction == 'up' %}
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-arrow-up me-1"></i>زيادة {{ expenses.trend_percentage|floatformat:1 }}%
+                                    </span>
+                                {% elif expenses.trend_direction == 'down' %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-arrow-down me-1"></i>توفير {{ expenses.trend_percentage|floatformat:1 }}%
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-minus me-1"></i>مستقر
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Coaching Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card analysis-card border-primary">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-robot me-2"></i>التوجيه بالذكاء الاصطناعي
+                        </h5>
+                        <a href="{% url 'analysis:ai_coaching' %}" class="btn btn-light btn-sm">
+                            طلب توجيه مخصص
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% for recommendation in dashboard_data.ai_coaching.coaching_recommendations %}
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <h6 class="text-primary">{{ recommendation.area }}</h6>
+                                <p class="mb-2">{{ recommendation.recommendation }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ recommendation.timeline }}
+                                    <span class="ms-2">
+                                        <i class="fas fa-chart-bar me-1"></i>تأثير {{ recommendation.expected_impact }}
+                                    </span>
+                                </small>
+                            </div>
+                            <div class="col-md-8">
+                                <h6>خطة العمل:</h6>
+                                <ul class="list-unstyled">
+                                    {% for action in recommendation.action_items %}
+                                        <li class="mb-1">
+                                            <i class="fas fa-check-circle text-success me-2"></i>{{ action }}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        {% if not forloop.last %}<hr>{% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">إجراءات سريعة</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="{% url 'analysis:trends' %}" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-chart-line me-2"></i>
+                                تحليل الاتجاهات التفصيلي
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'analysis:insights' %}" class="btn btn-outline-success w-100">
+                                <i class="fas fa-lightbulb me-2"></i>
+                                جميع الرؤى والتوصيات
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'analysis:ai_coaching' %}" class="btn btn-outline-info w-100">
+                                <i class="fas fa-robot me-2"></i>
+                                طلب استشارة ذكية
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'reports:index' %}" class="btn btn-outline-secondary w-100">
+                                <i class="fas fa-file-alt me-2"></i>
+                                التقارير التفصيلية
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Revenue Chart
+const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+const revenueChart = new Chart(revenueCtx, {
+    type: 'line',
+    data: {
+        labels: [{% for item in dashboard_data.financial_trends.revenue.monthly_data %}'{{ item.month_name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: 'الإيرادات',
+            data: [{% for item in dashboard_data.financial_trends.revenue.monthly_data %}{{ item.revenue }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: '#007bff',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Expense Chart
+const expenseCtx = document.getElementById('expenseChart').getContext('2d');
+const expenseChart = new Chart(expenseCtx, {
+    type: 'line',
+    data: {
+        labels: [{% for item in dashboard_data.financial_trends.expenses.monthly_data %}'{{ item.month_name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{
+            label: 'المصروفات',
+            data: [{% for item in dashboard_data.financial_trends.expenses.monthly_data %}{{ item.expenses }}{% if not forloop.last %},{% endif %}{% endfor %}],
+            borderColor: '#dc3545',
+            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Functions
+function refreshData() {
+    location.reload();
+}
+
+function exportAnalysis(format) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{% url "analysis:api_data" %}';
+    
+    const exportTypeInput = document.createElement('input');
+    exportTypeInput.type = 'hidden';
+    exportTypeInput.name = 'export_type';
+    exportTypeInput.value = 'dashboard';
+    
+    const formatInput = document.createElement('input');
+    formatInput.type = 'hidden';
+    formatInput.name = 'export_format';
+    formatInput.value = format;
+    
+    const csrfInput = document.createElement('input');
+    csrfInput.type = 'hidden';
+    csrfInput.name = 'csrfmiddlewaretoken';
+    csrfInput.value = '{{ csrf_token }}';
+    
+    form.appendChild(exportTypeInput);
+    form.appendChild(formatInput);
+    form.appendChild(csrfInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+    document.body.removeChild(form);
+}
+</script>
+{% endblock %}

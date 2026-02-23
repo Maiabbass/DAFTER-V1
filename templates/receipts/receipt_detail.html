@@ -1,0 +1,255 @@
+{% extends 'base.html' %}
+
+{% block title %}إيصال رقم {{ receipt.serial_number }} - دفتر{% endblock %}
+
+{% block extra_css %}
+<style>
+    .receipt-header {
+        background: linear-gradient(135deg, var(--success-color), #28a745);
+        color: white;
+        border-radius: 0.5rem 0.5rem 0 0;
+    }
+    .status-badge {
+        font-size: 0.875rem;
+    }
+    .receipt-details th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    .print-section {
+        background-color: white;
+    }
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .print-section {
+            box-shadow: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Actions -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>إيصال رقم {{ receipt.serial_number }}</h2>
+                    <p class="text-muted mb-0">{{ company.name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button onclick="window.print()" class="btn btn-outline-primary">
+                        <i class="fas fa-print me-2"></i>طباعة
+                    </button>
+                    {% if receipt.status == 'draft' %}
+                        <a href="{% url 'receipts:edit' receipt.pk %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-edit me-2"></i>تعديل
+                        </a>
+                        <form method="post" action="{% url 'receipts:post' receipt.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success" onclick="return confirm('هل أنت متأكد من ترحيل هذا الإيصال؟')">
+                                <i class="fas fa-check me-2"></i>ترحيل
+                            </button>
+                        </form>
+                        <a href="{% url 'receipts:delete' receipt.pk %}" class="btn btn-outline-danger">
+                            <i class="fas fa-trash me-2"></i>حذف
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'receipts:list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>العودة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Card -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card print-section">
+                <!-- Receipt Header -->
+                <div class="receipt-header p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h3 class="mb-1">{{ receipt.get_receipt_type_display }}</h3>
+                            <h4 class="mb-0">رقم {{ receipt.serial_number }}</h4>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            {% if receipt.status == 'draft' %}
+                                <span class="badge bg-warning status-badge fs-6">{{ receipt.get_status_display }}</span>
+                            {% elif receipt.status == 'posted' %}
+                                <span class="badge bg-success status-badge fs-6">{{ receipt.get_status_display }}</span>
+                            {% else %}
+                                <span class="badge bg-danger status-badge fs-6">{{ receipt.get_status_display }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Receipt Information -->
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <table class="table table-borderless receipt-details">
+                                <tr>
+                                    <th width="40%">الحساب:</th>
+                                    <td>{{ receipt.account.name_ar }}</td>
+                                </tr>
+                                <tr>
+                                    <th>التاريخ:</th>
+                                    <td>{{ receipt.date|date:"Y/m/d" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>طريقة الدفع:</th>
+                                    <td>{{ receipt.get_payment_method_display }}</td>
+                                </tr>
+                                {% if receipt.cash_account %}
+                                <tr>
+                                    <th>حساب النقدية:</th>
+                                    <td>{{ receipt.cash_account.name_ar }}</td>
+                                </tr>
+                                {% endif %}
+                                {% if receipt.reference_number %}
+                                <tr>
+                                    <th>الرقم المرجعي:</th>
+                                    <td>{{ receipt.reference_number }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless receipt-details">
+                                <tr>
+                                    <th width="40%">العملة:</th>
+                                    <td>{{ receipt.currency.name_ar }} ({{ receipt.currency.symbol }})</td>
+                                </tr>
+                                <tr>
+                                    <th>سعر الصرف:</th>
+                                    <td>{{ receipt.currency_rate|floatformat:6 }}</td>
+                                </tr>
+                                {% if receipt.posted_at %}
+                                <tr>
+                                    <th>تاريخ الترحيل:</th>
+                                    <td>{{ receipt.posted_at|date:"Y/m/d H:i" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>رحل بواسطة:</th>
+                                    <td>{{ receipt.posted_by.get_full_name|default:receipt.posted_by.username }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Related Invoice -->
+                    {% if receipt.invoice %}
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h5>الفاتورة المرتبطة</h5>
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-3">
+                                                <strong>رقم الفاتورة:</strong><br>
+                                                <a href="{% url 'invoices:detail' receipt.invoice.pk %}" class="text-decoration-none">
+                                                    {{ receipt.invoice.serial_number }}
+                                                </a>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <strong>تاريخ الفاتورة:</strong><br>
+                                                {{ receipt.invoice.date|date:"Y/m/d" }}
+                                            </div>
+                                            <div class="col-md-3">
+                                                <strong>إجمالي الفاتورة:</strong><br>
+                                                {{ receipt.invoice.total_amount|floatformat:2 }} {{ receipt.invoice.currency.symbol }}
+                                            </div>
+                                            <div class="col-md-3">
+                                                <strong>المتبقي بعد هذا الإيصال:</strong><br>
+                                                <span class="text-{% if receipt.invoice.remaining_amount <= 0 %}success{% else %}warning{% endif %}">
+                                                    {{ receipt.invoice.remaining_amount|floatformat:2 }} {{ receipt.invoice.currency.symbol }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Receipt Amount -->
+                    <div class="row">
+                        <div class="col-md-8">
+                            {% if receipt.notes %}
+                                <div class="card bg-light">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">ملاحظات</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="mb-0">{{ receipt.notes|linebreaks }}</p>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-body">
+                                    <table class="table table-borderless mb-0">
+                                        <tr>
+                                            <th>المبلغ:</th>
+                                            <td class="text-end">
+                                                <strong class="fs-5 text-success">
+                                                    {{ receipt.amount|floatformat:2 }} {{ receipt.currency.symbol }}
+                                                </strong>
+                                            </td>
+                                        </tr>
+                                        {% if receipt.currency != receipt.company.currency_default %}
+                                        <tr>
+                                            <th>بالعملة الأساسية:</th>
+                                            <td class="text-end text-muted">
+                                                {{ receipt.amount_in_base|floatformat:2 }} {{ receipt.company.currency_default.symbol }}
+                                            </td>
+                                        </tr>
+                                        {% endif %}
+                                        <tr>
+                                            <th>النوع:</th>
+                                            <td class="text-end">
+                                                {% if receipt.receipt_type == 'payment' %}
+                                                    <span class="badge bg-success">قبض</span>
+                                                {% elif receipt.receipt_type == 'expense' %}
+                                                    <span class="badge bg-danger">صرف</span>
+                                                {% else %}
+                                                    <span class="badge bg-info">عام</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Creation Info -->
+                    <div class="row mt-4 pt-3 border-top no-print">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between text-muted small">
+                                <div>
+                                    أنشئ في: {{ receipt.created_at|date:"Y/m/d H:i" }}
+                                    {% if receipt.created_by %}
+                                        بواسطة {{ receipt.created_by.get_full_name|default:receipt.created_by.username }}
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    آخر تحديث: {{ receipt.updated_at|date:"Y/m/d H:i" }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

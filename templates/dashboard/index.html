@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}الرئيسية - دفتر{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Welcome Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0">مرحباً، {{ user.get_full_name|default:user.username }}</h1>
+                    <p class="text-muted mb-0">{{ current_company.name }}</p>
+                </div>
+                <div>
+                    <span class="badge bg-success fs-6">{{ current_company.currency_default.name_ar|default:"ريال سعودي" }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50">الصندوق</h6>
+                            <h2 class="text-white mb-0">0.00</h2>
+                            <small class="text-white-50">{{ current_company.currency_default.symbol|default:"ريال" }}</small>
+                        </div>
+                        <div>
+                            <i class="fas fa-cash-register fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50">الزبائن</h6>
+                            <h2 class="text-white mb-0">0.00</h2>
+                            <small class="text-white-50">{{ current_company.currency_default.symbol|default:"ريال" }}</small>
+                        </div>
+                        <div>
+                            <i class="fas fa-users fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50">الموردين</h6>
+                            <h2 class="text-white mb-0">0.00</h2>
+                            <small class="text-white-50">{{ current_company.currency_default.symbol|default:"ريال" }}</small>
+                        </div>
+                        <div>
+                            <i class="fas fa-truck fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stats-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="card-title text-white-50">الربح</h6>
+                            <h2 class="text-white mb-0">0.00</h2>
+                            <small class="text-white-50">{{ current_company.currency_default.symbol|default:"ريال" }}</small>
+                        </div>
+                        <div>
+                            <i class="fas fa-chart-line fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Content Row -->
+    <div class="row">
+        <!-- Recent Transactions -->
+        <div class="col-xl-8 mb-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">آخر المعاملات</h5>
+                    <button class="btn btn-outline-primary btn-sm">عرض الكل</button>
+                </div>
+                <div class="card-body">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-receipt fa-3x mb-3 opacity-50"></i>
+                        <p class="mb-0">لا توجد معاملات حتى الآن</p>
+                        <p class="small">ابدأ بإنشاء فاتورة أو إيصال</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="col-xl-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">إجراءات سريعة</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'invoices:create' %}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>فاتورة جديدة
+                        </a>
+                        <a href="{% url 'invoices:list' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-file-invoice me-2"></i>جميع الفواتير
+                        </a>
+                        <a href="{% url 'receipts:create' %}" class="btn btn-success">
+                            <i class="fas fa-receipt me-2"></i>إيصال جديد
+                        </a>
+                        <a href="{% url 'receipts:list' %}" class="btn btn-outline-success">
+                            <i class="fas fa-file-invoice-dollar me-2"></i>جميع الإيصالات
+                        </a>
+                        <a href="#" class="btn btn-info">
+                            <i class="fas fa-book me-2"></i>قيد يومية
+                        </a>
+                        <a href="{% url 'reports:index' %}" class="btn btn-secondary">
+                            <i class="fas fa-chart-bar me-2"></i>التقارير المالية
+                        </a>
+                        <a href="{% url 'analysis:dashboard' %}" class="btn btn-warning">
+                            <i class="fas fa-brain me-2"></i>التحليل الذكي
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Row -->
+    <div class="row">
+        <div class="col-xl-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">الإيرادات الشهرية</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-chart-area fa-3x mb-3 opacity-50"></i>
+                        <p class="mb-0">الرسم البياني سيظهر هنا</p>
+                        <p class="small">بعد إدخال البيانات المالية</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">توزيع النفقات</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-chart-pie fa-3x mb-3 opacity-50"></i>
+                        <p class="mb-0">الرسم البياني سيظهر هنا</p>
+                        <p class="small">بعد إدخال البيانات المالية</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

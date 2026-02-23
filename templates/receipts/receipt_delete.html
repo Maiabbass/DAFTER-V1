@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}حذف إيصال رقم {{ receipt.serial_number }} - دفتر{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        تأكيد حذف الإيصال
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>تحذير:</strong> هذا الإجراء سيقوم بإلغاء الإيصال ولا يمكن التراجع عنه.
+                    </div>
+                    
+                    <h6>تفاصيل الإيصال المراد حذفه:</h6>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <strong>رقم الإيصال:</strong><br>
+                                    {{ receipt.serial_number }}
+                                </div>
+                                <div class="col-6">
+                                    <strong>نوع الإيصال:</strong><br>
+                                    {{ receipt.get_receipt_type_display }}
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6">
+                                    <strong>الحساب:</strong><br>
+                                    {{ receipt.account.name_ar }}
+                                </div>
+                                <div class="col-6">
+                                    <strong>المبلغ:</strong><br>
+                                    {{ receipt.amount|floatformat:2 }} {{ receipt.currency.symbol }}
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6">
+                                    <strong>التاريخ:</strong><br>
+                                    {{ receipt.date|date:"Y/m/d" }}
+                                </div>
+                                <div class="col-6">
+                                    <strong>طريقة الدفع:</strong><br>
+                                    {{ receipt.get_payment_method_display }}
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6">
+                                    <strong>الحالة:</strong><br>
+                                    <span class="badge bg-warning">{{ receipt.get_status_display }}</span>
+                                </div>
+                                <div class="col-6">
+                                    {% if receipt.invoice %}
+                                        <strong>الفاتورة المرتبطة:</strong><br>
+                                        {{ receipt.invoice.serial_number }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        سيتم تغيير حالة الإيصال إلى "ملغي" بدلاً من حذفه نهائياً من النظام للاحتفاظ بسجل المراجعة.
+                    </div>
+                    
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a href="{% url 'receipts:detail' receipt.pk %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>إلغاء
+                            </a>
+                            <a href="{% url 'receipts:list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-right me-2"></i>العودة للقائمة
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash me-2"></i>تأكيد الحذف
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

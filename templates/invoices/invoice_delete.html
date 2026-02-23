@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}حذف فاتورة رقم {{ invoice.serial_number }} - دفتر{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        تأكيد حذف الفاتورة
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>تحذير:</strong> هذا الإجراء سيقوم بإلغاء الفاتورة ولا يمكن التراجع عنه.
+                    </div>
+                    
+                    <h6>تفاصيل الفاتورة المراد حذفها:</h6>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <strong>رقم الفاتورة:</strong><br>
+                                    {{ invoice.serial_number }}
+                                </div>
+                                <div class="col-6">
+                                    <strong>نوع الفاتورة:</strong><br>
+                                    {{ invoice.get_invoice_type_display }}
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6">
+                                    <strong>الحساب:</strong><br>
+                                    {{ invoice.account.name_ar }}
+                                </div>
+                                <div class="col-6">
+                                    <strong>المبلغ الإجمالي:</strong><br>
+                                    {{ invoice.total_amount|floatformat:2 }} {{ invoice.currency.symbol }}
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6">
+                                    <strong>التاريخ:</strong><br>
+                                    {{ invoice.date|date:"Y/m/d" }}
+                                </div>
+                                <div class="col-6">
+                                    <strong>الحالة:</strong><br>
+                                    <span class="badge bg-warning">{{ invoice.get_status_display }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        سيتم تغيير حالة الفاتورة إلى "ملغية" بدلاً من حذفها نهائياً من النظام للاحتفاظ بسجل المراجعة.
+                    </div>
+                    
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a href="{% url 'invoices:detail' invoice.pk %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>إلغاء
+                            </a>
+                            <a href="{% url 'invoices:list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-right me-2"></i>العودة للقائمة
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash me-2"></i>تأكيد الحذف
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

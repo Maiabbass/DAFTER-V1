@@ -1,0 +1,328 @@
+{% extends 'base.html' %}
+
+{% block title %}قائمة التدفقات النقدية - دفتر{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-header {
+        background: linear-gradient(135deg, #ffc107, #e0a800);
+        color: white;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+    }
+    .section-header {
+        background-color: #f8f9fa;
+        font-weight: bold;
+    }
+    .positive-flow {
+        color: #28a745;
+    }
+    .negative-flow {
+        color: #dc3545;
+    }
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>قائمة التدفقات النقدية</h2>
+                    <p class="text-muted mb-0">{{ company.name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button onclick="window.print()" class="btn btn-outline-primary">
+                        <i class="fas fa-print me-2"></i>طباعة
+                    </button>
+                    {% if report_data %}
+                        <button class="btn btn-success" onclick="exportReport('excel')">
+                            <i class="fas fa-file-excel me-2"></i>تصدير Excel
+                        </button>
+                    {% endif %}
+                    <a href="{% url 'reports:index' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>العودة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Header -->
+    <div class="report-header p-4 text-center">
+        <h1 class="mb-2">{{ company.name }}</h1>
+        <h3 class="mb-1">قائمة التدفقات النقدية</h3>
+        {% if report_data %}
+            <h5 class="mb-0">
+                من {{ report_data.from_date }} إلى {{ report_data.to_date }}
+            </h5>
+        {% endif %}
+    </div>
+
+    <!-- Filter Form -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">خيارات التقرير</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            {{ form.period_type.label_tag }}
+                            {{ form.period_type }}
+                        </div>
+                        <div class="col-md-3" id="custom-dates">
+                            {{ form.from_date.label_tag }}
+                            {{ form.from_date }}
+                        </div>
+                        <div class="col-md-3" id="custom-dates-to">
+                            {{ form.to_date.label_tag }}
+                            {{ form.to_date }}
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search me-2"></i>إنشاء التقرير
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            {{ form.method.label_tag }}
+                            {{ form.method }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if report_data %}
+        <!-- Cash Flow Statement -->
+        <div class="row">
+            <div class="col-md-8">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <!-- Operating Activities -->
+                        <thead class="table-success">
+                            <tr>
+                                <th colspan="2" class="text-center">الأنشطة التشغيلية</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for operation in report_data.operations %}
+                                <tr>
+                                    <td>{{ operation.description }}</td>
+                                    <td class="text-end {% if operation.amount >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                        {{ operation.amount|floatformat:2 }}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد أنشطة تشغيلية</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td><strong>صافي التدفق النقدي من الأنشطة التشغيلية</strong></td>
+                                <td class="text-end {% if report_data.total_operations >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                    <strong>{{ report_data.total_operations|floatformat:2 }}</strong>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <table class="table table-bordered mt-3">
+                        <!-- Investing Activities -->
+                        <thead class="table-info">
+                            <tr>
+                                <th colspan="2" class="text-center">الأنشطة الاستثمارية</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for investment in report_data.investing %}
+                                <tr>
+                                    <td>{{ investment.description }}</td>
+                                    <td class="text-end {% if investment.amount >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                        {{ investment.amount|floatformat:2 }}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد أنشطة استثمارية</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td><strong>صافي التدفق النقدي من الأنشطة الاستثمارية</strong></td>
+                                <td class="text-end {% if report_data.total_investing >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                    <strong>{{ report_data.total_investing|floatformat:2 }}</strong>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <table class="table table-bordered mt-3">
+                        <!-- Financing Activities -->
+                        <thead class="table-warning">
+                            <tr>
+                                <th colspan="2" class="text-center">الأنشطة التمويلية</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for financing in report_data.financing %}
+                                <tr>
+                                    <td>{{ financing.description }}</td>
+                                    <td class="text-end {% if financing.amount >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                        {{ financing.amount|floatformat:2 }}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد أنشطة تمويلية</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td><strong>صافي التدفق النقدي من الأنشطة التمويلية</strong></td>
+                                <td class="text-end {% if report_data.total_financing >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                    <strong>{{ report_data.total_financing|floatformat:2 }}</strong>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <!-- Net Change in Cash -->
+                    <table class="table table-bordered mt-3">
+                        <tbody>
+                            <tr class="table-primary">
+                                <td><strong>صافي التغير في النقدية</strong></td>
+                                <td class="text-end {% if report_data.net_cash_change >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                    <strong>{{ report_data.net_cash_change|floatformat:2 }}</strong>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>النقدية في بداية الفترة</td>
+                                <td class="text-end">{{ report_data.beginning_cash|floatformat:2 }}</td>
+                            </tr>
+                            <tr class="table-success">
+                                <td><strong>النقدية في نهاية الفترة</strong></td>
+                                <td class="text-end"><strong>{{ report_data.ending_cash|floatformat:2 }}</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">ملخص التدفقات النقدية</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>الأنشطة التشغيلية</span>
+                                <span class="{% if report_data.total_operations >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                    {{ report_data.total_operations|floatformat:2 }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>الأنشطة الاستثمارية</span>
+                                <span class="{% if report_data.total_investing >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                    {{ report_data.total_investing|floatformat:2 }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <span>الأنشطة التمويلية</span>
+                                <span class="{% if report_data.total_financing >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                    {{ report_data.total_financing|floatformat:2 }}
+                                </span>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between">
+                                <strong>صافي التغير</strong>
+                                <strong class="{% if report_data.net_cash_change >= 0 %}positive-flow{% else %}negative-flow{% endif %}">
+                                    {{ report_data.net_cash_change|floatformat:2 }}
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h6 class="mb-0">معلومات التقرير</h6>
+                    </div>
+                    <div class="card-body">
+                        <small class="text-muted">
+                            <strong>تم إنشاؤه في:</strong> {{ now|date:"Y/m/d H:i" }}<br>
+                            <strong>العملة:</strong> {{ company.currency_default.name_ar }}<br>
+                            <strong>المستخدم:</strong> {{ user.get_full_name|default:user.username }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% if report_data %}
+    <!-- Hidden form for export -->
+    <form id="export-form" method="post" action="{% url 'reports:export' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="report_type" value="cash_flow">
+        <input type="hidden" name="report_data" value="{{ report_data|default:''|safe }}">
+        <input type="hidden" name="export_format" id="export-format">
+    </form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportReport(format) {
+    document.getElementById('export-format').value = format;
+    document.getElementById('export-form').submit();
+}
+
+function toggleDateFields() {
+    const periodType = document.getElementById('id_period_type').value;
+    const customDates = document.getElementById('custom-dates');
+    const customDatesTo = document.getElementById('custom-dates-to');
+    
+    if (periodType === 'custom') {
+        customDates.style.display = 'block';
+        customDatesTo.style.display = 'block';
+    } else {
+        customDates.style.display = 'none';
+        customDatesTo.style.display = 'none';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    toggleDateFields();
+    
+    const periodTypeField = document.getElementById('id_period_type');
+    if (periodTypeField) {
+        periodTypeField.addEventListener('change', toggleDateFields);
+    }
+});
+</script>
+{% endblock %}

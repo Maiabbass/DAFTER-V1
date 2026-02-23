@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if action == 'create' %}إنشاء إيصال جديد{% else %}تعديل إيصال{% endif %} - دفتر
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-label {
+        font-weight: 500;
+        margin-bottom: 5px;
+    }
+    .amount-display {
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 20px;
+    }
+    .invoice-info {
+        background-color: #e7f3ff;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 10px;
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>
+                        {% if action == 'create' %}
+                            إنشاء إيصال جديد
+                        {% else %}
+                            تعديل إيصال رقم {{ receipt.serial_number }}
+                        {% endif %}
+                    </h2>
+                    <p class="text-muted mb-0">{{ company.name }}</p>
+                </div>
+                <div>
+                    <a href="{% url 'receipts:list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>العودة للقائمة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" novalidate id="receipt-form">
+        {% csrf_token %}
+        
+        <!-- Receipt Details -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">معلومات الإيصال</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                {{ form.receipt_type.label_tag }}
+                                {{ form.receipt_type }}
+                                {% if form.receipt_type.errors %}
+                                    <div class="text-danger small">{{ form.receipt_type.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.account.label_tag }}
+                                {{ form.account }}
+                                {% if form.account.errors %}
+                                    <div class="text-danger small">{{ form.account.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.invoice.label_tag }}
+                                {{ form.invoice }}
+                                {% if form.invoice.errors %}
+                                    <div class="text-danger small">{{ form.invoice.errors }}</div>
+                                {% endif %}
+                                <div id="invoice-info" class="invoice-info">
+                                    <div class="row">
+                                        <div class="col-6">
+                                            <strong>إجمالي الفاتورة:</strong> <span id="invoice-total">0.00</span>
+                                        </div>
+                                        <div class="col-6">
+                                            <strong>المتبقي:</strong> <span id="invoice-remaining">0.00</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.date.label_tag }}
+                                {{ form.date }}
+                                {% if form.date.errors %}
+                                    <div class="text-danger small">{{ form.date.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                {{ form.amount.label_tag }}
+                                {{ form.amount }}
+                                {% if form.amount.errors %}
+                                    <div class="text-danger small">{{ form.amount.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                {{ form.currency.label_tag }}
+                                {{ form.currency }}
+                                {% if form.currency.errors %}
+                                    <div class="text-danger small">{{ form.currency.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                {{ form.currency_rate.label_tag }}
+                                {{ form.currency_rate }}
+                                {% if form.currency_rate.errors %}
+                                    <div class="text-danger small">{{ form.currency_rate.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.payment_method.label_tag }}
+                                {{ form.payment_method }}
+                                {% if form.payment_method.errors %}
+                                    <div class="text-danger small">{{ form.payment_method.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6" id="cash-account-field" style="display: none;">
+                                {{ form.cash_account.label_tag }}
+                                {{ form.cash_account }}
+                                {% if form.cash_account.errors %}
+                                    <div class="text-danger small">{{ form.cash_account.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                {{ form.reference_number.label_tag }}
+                                {{ form.reference_number }}
+                                {% if form.reference_number.errors %}
+                                    <div class="text-danger small">{{ form.reference_number.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">ملاحظات إضافية</h6>
+                    </div>
+                    <div class="card-body">
+                        {{ form.notes }}
+                        {% if form.notes.errors %}
+                            <div class="text-danger small">{{ form.notes.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <!-- Amount Summary -->
+                <div class="card amount-display">
+                    <div class="card-body">
+                        <div class="row mb-2">
+                            <div class="col-6"><strong>المبلغ:</strong></div>
+                            <div class="col-6 text-end" id="display-amount">0.00</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-6">العملة:</div>
+                            <div class="col-6 text-end" id="display-currency">USD</div>
+                        </div>
+                        <div class="row mb-2">
+                            <div class="col-6">سعر الصرف:</div>
+                            <div class="col-6 text-end" id="display-rate">1.000000</div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-6"><strong>بالعملة الأساسية:</strong></div>
+                            <div class="col-6 text-end"><strong id="display-base-amount">0.00</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Errors -->
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Action Buttons -->
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex gap-2 justify-content-end">
+                    <a href="{% url 'receipts:list' %}" class="btn btn-outline-secondary">إلغاء</a>
+                    <button type="submit" name="save_draft" class="btn btn-outline-primary">حفظ كمسودة</button>
+                    <button type="submit" name="save_and_post" class="btn btn-success">حفظ وترحيل</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Show/hide cash account field based on payment method
+    const paymentMethodField = document.getElementById('id_payment_method');
+    const cashAccountField = document.getElementById('cash-account-field');
+    
+    function toggleCashAccount() {
+        if (['cash', 'bank'].includes(paymentMethodField.value)) {
+            cashAccountField.style.display = 'block';
+        } else {
+            cashAccountField.style.display = 'none';
+        }
+    }
+    
+    paymentMethodField.addEventListener('change', toggleCashAccount);
+    toggleCashAccount(); // Initial check
+    
+    // Invoice selection handler
+    const invoiceField = document.getElementById('id_invoice');
+    const invoiceInfo = document.getElementById('invoice-info');
+    const accountField = document.getElementById('id_account');
+    const amountField = document.getElementById('id_amount');
+    const currencyField = document.getElementById('id_currency');
+    
+    function handleInvoiceSelection() {
+        const invoiceId = invoiceField.value;
+        if (invoiceId) {
+            fetch(`{% url 'receipts:invoice_lookup' %}?invoice_id=${invoiceId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        console.error('Error:', data.error);
+                        invoiceInfo.style.display = 'none';
+                    } else {
+                        // Update invoice info display
+                        document.getElementById('invoice-total').textContent = data.total_amount.toFixed(2);
+                        document.getElementById('invoice-remaining').textContent = data.remaining_amount.toFixed(2);
+                        invoiceInfo.style.display = 'block';
+                        
+                        // Auto-fill related fields
+                        accountField.value = data.account_id;
+                        amountField.value = data.remaining_amount.toFixed(2);
+                        currencyField.value = data.currency_id;
+                        
+                        // Trigger amount calculation
+                        updateAmountDisplay();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    invoiceInfo.style.display = 'none';
+                });
+        } else {
+            invoiceInfo.style.display = 'none';
+        }
+    }
+    
+    invoiceField.addEventListener('change', handleInvoiceSelection);
+    handleInvoiceSelection(); // Initial check
+    
+    // Amount calculation and display
+    function updateAmountDisplay() {
+        const amount = parseFloat(document.getElementById('id_amount').value) || 0;
+        const rate = parseFloat(document.getElementById('id_currency_rate').value) || 1;
+        const currencySelect = document.getElementById('id_currency');
+        const currencySymbol = currencySelect.options[currencySelect.selectedIndex].text.split('(')[1]?.replace(')', '') || 'USD';
+        
+        const baseAmount = amount * rate;
+        
+        document.getElementById('display-amount').textContent = amount.toFixed(2);
+        document.getElementById('display-currency').textContent = currencySymbol;
+        document.getElementById('display-rate').textContent = rate.toFixed(6);
+        document.getElementById('display-base-amount').textContent = baseAmount.toFixed(2);
+    }
+    
+    // Update amount display on input
+    document.getElementById('id_amount').addEventListener('input', updateAmountDisplay);
+    document.getElementById('id_currency_rate').addEventListener('input', updateAmountDisplay);
+    document.getElementById('id_currency').addEventListener('change', updateAmountDisplay);
+    
+    // Initial amount display
+    updateAmountDisplay();
+    
+    // Receipt type change handler
+    const receiptTypeField = document.getElementById('id_receipt_type');
+    
+    function handleReceiptTypeChange() {
+        const receiptType = receiptTypeField.value;
+        
+        // Update account field label and filter based on receipt type
+        const accountLabel = document.querySelector('label[for="id_account"]');
+        if (receiptType === 'payment') {
+            accountLabel.textContent = 'العميل';
+        } else if (receiptType === 'expense') {
+            accountLabel.textContent = 'المورد';
+        } else {
+            accountLabel.textContent = 'الحساب';
+        }
+    }
+    
+    receiptTypeField.addEventListener('change', handleReceiptTypeChange);
+    handleReceiptTypeChange(); // Initial check
+});
+</script>
+{% endblock %}

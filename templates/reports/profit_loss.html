@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block title %}قائمة الدخل - دفتر{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-header {
+        background: linear-gradient(135deg, #28a745, #20c997);
+        color: white;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+    }
+    .profit-indicator {
+        font-size: 1.2em;
+        font-weight: bold;
+    }
+    .profit {
+        color: #28a745;
+    }
+    .loss {
+        color: #dc3545;
+    }
+    .section-header {
+        background-color: #f8f9fa;
+        font-weight: bold;
+    }
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>قائمة الدخل</h2>
+                    <p class="text-muted mb-0">{{ company.name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button onclick="window.print()" class="btn btn-outline-primary">
+                        <i class="fas fa-print me-2"></i>طباعة
+                    </button>
+                    {% if report_data %}
+                        <button class="btn btn-success" onclick="exportReport('excel')">
+                            <i class="fas fa-file-excel me-2"></i>تصدير Excel
+                        </button>
+                    {% endif %}
+                    <a href="{% url 'reports:index' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>العودة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Header -->
+    <div class="report-header p-4 text-center">
+        <h1 class="mb-2">{{ company.name }}</h1>
+        <h3 class="mb-1">قائمة الدخل</h3>
+        {% if report_data %}
+            <h5 class="mb-0">
+                من {{ report_data.from_date }} إلى {{ report_data.to_date }}
+            </h5>
+        {% endif %}
+    </div>
+
+    <!-- Filter Form -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">خيارات التقرير</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            {{ form.period_type.label_tag }}
+                            {{ form.period_type }}
+                        </div>
+                        <div class="col-md-3" id="custom-dates">
+                            {{ form.from_date.label_tag }}
+                            {{ form.from_date }}
+                        </div>
+                        <div class="col-md-3" id="custom-dates-to">
+                            {{ form.to_date.label_tag }}
+                            {{ form.to_date }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search me-2"></i>إنشاء التقرير
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                {{ form.comparison_period }}
+                                {{ form.comparison_period.label_tag }}
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if report_data %}
+        <!-- Net Income Status -->
+        <div class="row mb-3">
+            <div class="col-12 text-center">
+                {% if report_data.is_profit %}
+                    <span class="profit-indicator profit">
+                        <i class="fas fa-arrow-up me-2"></i>ربح: {{ report_data.net_income|floatformat:2 }}
+                    </span>
+                {% else %}
+                    <span class="profit-indicator loss">
+                        <i class="fas fa-arrow-down me-2"></i>خسارة: {{ report_data.net_income|floatformat:2|cut:"-" }}
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Report Table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <!-- Income Section -->
+                        <thead class="table-success">
+                            <tr>
+                                <th colspan="2" class="text-center">الإيرادات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for income in report_data.income_accounts %}
+                                <tr>
+                                    <td>{{ income.account_name }}</td>
+                                    <td class="text-end">{{ income.amount|floatformat:2 }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد إيرادات في هذه الفترة</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr class="fw-bold">
+                                <td>إجمالي الإيرادات</td>
+                                <td class="text-end">{{ report_data.total_income|floatformat:2 }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <table class="table table-bordered mt-3">
+                        <!-- Expenses Section -->
+                        <thead class="table-warning">
+                            <tr>
+                                <th colspan="2" class="text-center">المصروفات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for expense in report_data.expense_accounts %}
+                                <tr>
+                                    <td>{{ expense.account_name }}</td>
+                                    <td class="text-end">{{ expense.amount|floatformat:2 }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد مصروفات في هذه الفترة</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr class="fw-bold">
+                                <td>إجمالي المصروفات</td>
+                                <td class="text-end">{{ report_data.total_expenses|floatformat:2 }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <!-- Net Income -->
+                    <table class="table table-bordered mt-3">
+                        <tbody>
+                            <tr class="table-{% if report_data.is_profit %}success{% else %}danger{% endif %}">
+                                <td class="fw-bold">
+                                    {% if report_data.is_profit %}صافي الربح{% else %}صافي الخسارة{% endif %}
+                                </td>
+                                <td class="text-end fw-bold">{{ report_data.net_income|floatformat:2 }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="row mt-4">
+            <div class="col-md-4">
+                <div class="card border-success">
+                    <div class="card-body text-center">
+                        <h3 class="text-success">{{ report_data.total_income|floatformat:2 }}</h3>
+                        <small class="text-muted">إجمالي الإيرادات</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-warning">
+                    <div class="card-body text-center">
+                        <h3 class="text-warning">{{ report_data.total_expenses|floatformat:2 }}</h3>
+                        <small class="text-muted">إجمالي المصروفات</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-{% if report_data.is_profit %}success{% else %}danger{% endif %}">
+                    <div class="card-body text-center">
+                        <h3 class="text-{% if report_data.is_profit %}success{% else %}danger{% endif %}">
+                            {{ report_data.net_income|floatformat:2 }}
+                        </h3>
+                        <small class="text-muted">
+                            {% if report_data.is_profit %}صافي الربح{% else %}صافي الخسارة{% endif %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% if report_data %}
+    <!-- Hidden form for export -->
+    <form id="export-form" method="post" action="{% url 'reports:export' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="report_type" value="profit_loss">
+        <input type="hidden" name="report_data" value="{{ report_data|default:''|safe }}">
+        <input type="hidden" name="export_format" id="export-format">
+    </form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportReport(format) {
+    document.getElementById('export-format').value = format;
+    document.getElementById('export-form').submit();
+}
+
+function toggleDateFields() {
+    const periodType = document.getElementById('id_period_type').value;
+    const customDates = document.getElementById('custom-dates');
+    const customDatesTo = document.getElementById('custom-dates-to');
+    
+    if (periodType === 'custom') {
+        customDates.style.display = 'block';
+        customDatesTo.style.display = 'block';
+    } else {
+        customDates.style.display = 'none';
+        customDatesTo.style.display = 'none';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    toggleDateFields();
+    
+    const periodTypeField = document.getElementById('id_period_type');
+    if (periodTypeField) {
+        periodTypeField.addEventListener('change', toggleDateFields);
+    }
+});
+</script>
+{% endblock %}

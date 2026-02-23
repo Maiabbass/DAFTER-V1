@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+
+{% block title %}الإيصالات - دفتر{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>الإيصالات</h2>
+                    <p class="text-muted mb-0">إدارة إيصالات القبض والصرف</p>
+                </div>
+                <div>
+                    <a href="{% url 'receipts:create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>إيصال جديد
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            {{ search_form.search.label_tag }}
+                            {{ search_form.search }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ search_form.receipt_type.label_tag }}
+                            {{ search_form.receipt_type }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ search_form.status.label_tag }}
+                            {{ search_form.status }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ search_form.payment_method.label_tag }}
+                            {{ search_form.payment_method }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ search_form.date_from.label_tag }}
+                            {{ search_form.date_from }}
+                        </div>
+                        <div class="col-md-1">
+                            <label>&nbsp;</label>
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-outline-primary">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                                <a href="{% url 'receipts:list' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Summary -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <p class="text-muted">
+                عرض {{ receipts.start_index }}-{{ receipts.end_index }} من أصل {{ total_count }} إيصال
+            </p>
+        </div>
+    </div>
+
+    <!-- Receipts Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body p-0">
+                    {% if receipts %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>رقم الإيصال</th>
+                                        <th>النوع</th>
+                                        <th>الحساب</th>
+                                        <th>التاريخ</th>
+                                        <th>المبلغ</th>
+                                        <th>العملة</th>
+                                        <th>طريقة الدفع</th>
+                                        <th>الحالة</th>
+                                        <th>الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for receipt in receipts %}
+                                        <tr>
+                                            <td>
+                                                <a href="{% url 'receipts:detail' receipt.pk %}" class="text-decoration-none">
+                                                    {{ receipt.serial_number }}
+                                                </a>
+                                            </td>
+                                            <td>
+                                                {% if receipt.receipt_type == 'payment' %}
+                                                    <span class="badge bg-success">
+                                                        {{ receipt.get_receipt_type_display }}
+                                                    </span>
+                                                {% elif receipt.receipt_type == 'expense' %}
+                                                    <span class="badge bg-danger">
+                                                        {{ receipt.get_receipt_type_display }}
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-info">
+                                                        {{ receipt.get_receipt_type_display }}
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ receipt.account.name_ar }}</td>
+                                            <td>{{ receipt.date|date:"Y/m/d" }}</td>
+                                            <td class="text-end">
+                                                {{ receipt.amount|floatformat:2 }}
+                                            </td>
+                                            <td>{{ receipt.currency.symbol }}</td>
+                                            <td>{{ receipt.get_payment_method_display }}</td>
+                                            <td>
+                                                {% if receipt.status == 'draft' %}
+                                                    <span class="badge bg-warning">{{ receipt.get_status_display }}</span>
+                                                {% elif receipt.status == 'posted' %}
+                                                    <span class="badge bg-success">{{ receipt.get_status_display }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">{{ receipt.get_status_display }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a href="{% url 'receipts:detail' receipt.pk %}" 
+                                                       class="btn btn-outline-primary btn-sm"
+                                                       title="عرض">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    {% if receipt.status == 'draft' %}
+                                                        <a href="{% url 'receipts:edit' receipt.pk %}" 
+                                                           class="btn btn-outline-secondary btn-sm"
+                                                           title="تعديل">
+                                                            <i class="fas fa-edit"></i>
+                                                        </a>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-receipt fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">لا توجد إيصالات</h5>
+                            <p class="text-muted">لم يتم العثور على إيصالات تطابق معايير البحث</p>
+                            <a href="{% url 'receipts:create' %}" class="btn btn-primary">
+                                <i class="fas fa-plus me-2"></i>إنشاء إيصال جديد
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if receipts.has_other_pages %}
+        <div class="row mt-4">
+            <div class="col-12">
+                <nav aria-label="تنقل الصفحات">
+                    <ul class="pagination justify-content-center">
+                        {% if receipts.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{{ request.GET.urlencode }}&page=1">الأولى</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ receipts.previous_page_number }}">السابقة</a>
+                            </li>
+                        {% endif %}
+                        
+                        <li class="page-item active">
+                            <span class="page-link">
+                                صفحة {{ receipts.number }} من {{ receipts.paginator.num_pages }}
+                            </span>
+                        </li>
+                        
+                        {% if receipts.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ receipts.next_page_number }}">التالية</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?{{ request.GET.urlencode }}&page={{ receipts.paginator.num_pages }}">الأخيرة</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

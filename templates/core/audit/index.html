@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+
+{% block title %}سجلات المراجعة - دفتر{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>سجلات المراجعة</h2>
+                    <p class="text-muted mb-0">نظام شامل لمراقبة جميع الأنشطة في {{ company.name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'audit:logs' %}" class="btn btn-primary">
+                        <i class="fas fa-list me-2"></i>عرض جميع السجلات
+                    </a>
+                    <a href="{% url 'audit:security_events' %}" class="btn btn-warning">
+                        <i class="fas fa-shield-alt me-2"></i>الأحداث الأمنية
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="mb-2">
+                        <i class="fas fa-calendar-day fa-2x text-primary"></i>
+                    </div>
+                    <h3 class="text-primary">{{ stats.today_count }}</h3>
+                    <small class="text-muted">أنشطة اليوم</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="mb-2">
+                        <i class="fas fa-calendar-week fa-2x text-success"></i>
+                    </div>
+                    <h3 class="text-success">{{ stats.week_count }}</h3>
+                    <small class="text-muted">آخر 7 أيام</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="mb-2">
+                        <i class="fas fa-calendar-alt fa-2x text-info"></i>
+                    </div>
+                    <h3 class="text-info">{{ stats.month_count }}</h3>
+                    <small class="text-muted">آخر 30 يوم</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="mb-2">
+                        <i class="fas fa-database fa-2x text-secondary"></i>
+                    </div>
+                    <h3 class="text-secondary">{{ stats.total_count }}</h3>
+                    <small class="text-muted">إجمالي السجلات</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">أدوات المراجعة</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <a href="{% url 'audit:logs' %}" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-list me-2"></i>
+                                جميع سجلات المراجعة
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'audit:user_activity' %}" class="btn btn-outline-success w-100">
+                                <i class="fas fa-user-clock me-2"></i>
+                                نشاط المستخدمين
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'audit:object_history' %}" class="btn btn-outline-info w-100">
+                                <i class="fas fa-history me-2"></i>
+                                تاريخ الكائنات
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{% url 'audit:security_events' %}" class="btn btn-outline-warning w-100">
+                                <i class="fas fa-shield-alt me-2"></i>
+                                الأحداث الأمنية
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">الأنشطة الحديثة</h5>
+                    <a href="{% url 'audit:logs' %}" class="btn btn-sm btn-outline-primary">عرض الكل</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_actions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>الوقت</th>
+                                        <th>المستخدم</th>
+                                        <th>الإجراء</th>
+                                        <th>النموذج</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for action in recent_actions %}
+                                        <tr>
+                                            <td class="text-nowrap">
+                                                <small>{{ action.timestamp|date:"H:i" }}</small><br>
+                                                <small class="text-muted">{{ action.timestamp|date:"m/d" }}</small>
+                                            </td>
+                                            <td>
+                                                {% if action.performed_by %}
+                                                    {{ action.performed_by.get_full_name|default:action.performed_by.username }}
+                                                {% else %}
+                                                    <span class="text-muted">مجهول</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if action.action == 'create' %}
+                                                    <span class="badge bg-success">{{ action.get_action_display }}</span>
+                                                {% elif action.action == 'update' %}
+                                                    <span class="badge bg-info">{{ action.get_action_display }}</span>
+                                                {% elif action.action == 'delete' %}
+                                                    <span class="badge bg-danger">{{ action.get_action_display }}</span>
+                                                {% elif action.action == 'login' %}
+                                                    <span class="badge bg-primary">{{ action.get_action_display }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">{{ action.get_action_display }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ action.model_name }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox fa-2x text-muted mb-3"></i>
+                            <p class="text-muted">لا توجد أنشطة حديثة</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <!-- Action Distribution -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h6 class="mb-0">توزيع الإجراءات (آخر 30 يوم)</h6>
+                </div>
+                <div class="card-body">
+                    {% if action_stats %}
+                        {% for stat in action_stats %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span>{{ stat.action|title }}</span>
+                                <span class="badge bg-primary">{{ stat.count }}</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 5px;">
+                                <div class="progress-bar" style="width: {{ stat.count|div:stats.month_count|mul:100 }}%"></div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">لا توجد بيانات</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Model Distribution -->
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">النماذج الأكثر نشاطاً</h6>
+                </div>
+                <div class="card-body">
+                    {% if model_stats %}
+                        {% for stat in model_stats %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span>{{ stat.model_name }}</span>
+                                <span class="badge bg-info">{{ stat.count }}</span>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">لا توجد بيانات</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Notice -->
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <h6><i class="fas fa-info-circle me-2"></i>حول نظام المراجعة:</h6>
+                <ul class="mb-0">
+                    <li>يتم تسجيل جميع العمليات الحساسة تلقائياً</li>
+                    <li>تشمل السجلات: تسجيل الدخول/الخروج، إنشاء/تعديل/حذف البيانات، تصدير التقارير</li>
+                    <li>يمكن للمديرين فقط الوصول إلى سجلات المراجعة</li>
+                    <li>جميع السجلات محفوظة بشكل دائم ولا يمكن حذفها</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

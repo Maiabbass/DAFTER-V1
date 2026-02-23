@@ -1,0 +1,403 @@
+{% extends 'base.html' %}
+
+{% block title %}التوجيه بالذكاء الاصطناعي - دفتر{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ai-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 1rem 1rem 0 0;
+    }
+    .coaching-card {
+        border: none;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        border-radius: 1rem;
+        overflow: hidden;
+    }
+    .recommendation-card {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .action-item {
+        background-color: #f8f9fa;
+        border-left: 4px solid #007bff;
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        border-radius: 0.25rem;
+    }
+    .ai-badge {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        color: white;
+        padding: 0.5rem 1rem;
+        border-radius: 2rem;
+        font-size: 0.875rem;
+        border: none;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(102, 126, 234, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0); }
+    }
+    .typing-indicator {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+    }
+    .typing-indicator span {
+        display: inline-block;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background-color: #007bff;
+        animation: typing 1.4s infinite ease-in-out;
+        margin-right: 2px;
+    }
+    .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes typing {
+        0%, 80%, 100% { transform: scale(0); }
+        40% { transform: scale(1); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="coaching-card">
+                <div class="ai-header p-4 text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-robot fa-3x"></i>
+                    </div>
+                    <h2 class="mb-2">مساعدك الذكي للأعمال</h2>
+                    <p class="mb-0">احصل على توجيه مخصص وتوصيات ذكية لتطوير أعمالك</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Request Form -->
+        <div class="col-md-4 mb-4">
+            <div class="card coaching-card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-brain me-2"></i>طلب استشارة ذكية
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            {{ coaching_form.coaching_area.label_tag }}
+                            {{ coaching_form.coaching_area }}
+                            {% if coaching_form.coaching_area.errors %}
+                                <div class="text-danger small">{{ coaching_form.coaching_area.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ coaching_form.specific_question.label_tag }}
+                            {{ coaching_form.specific_question }}
+                            {% if coaching_form.specific_question.errors %}
+                                <div class="text-danger small">{{ coaching_form.specific_question.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ coaching_form.urgency.label_tag }}
+                            {{ coaching_form.urgency }}
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                {{ coaching_form.include_action_plan }}
+                                {{ coaching_form.include_action_plan.label_tag }}
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn ai-badge w-100">
+                            <i class="fas fa-magic me-2"></i>
+                            إنشاء التوجيه الذكي
+                        </button>
+                    </form>
+
+                    <!-- AI Status -->
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-robot text-primary me-2"></i>
+                            <strong>حالة المساعد الذكي</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span>متصل</span>
+                            <span class="badge bg-success">نشط</span>
+                        </div>
+                        <small class="text-muted">
+                            آخر تحديث: {{ now|date:"H:i" }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Tips -->
+            <div class="card coaching-card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">نصائح سريعة</h6>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item border-0 px-0">
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            <small>كن محدداً في سؤالك للحصول على إجابة أفضل</small>
+                        </div>
+                        <div class="list-group-item border-0 px-0">
+                            <i class="fas fa-chart-line text-success me-2"></i>
+                            <small>استخدم البيانات المالية لتوجيه أكثر دقة</small>
+                        </div>
+                        <div class="list-group-item border-0 px-0">
+                            <i class="fas fa-target text-info me-2"></i>
+                            <small>حدد أهدافك قصيرة وطويلة المدى</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="col-md-8">
+            {% if coaching_data %}
+                <!-- AI Coaching Results -->
+                <div class="card coaching-card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-magic me-2"></i>التوجيه المخصص
+                        </h5>
+                        <div>
+                            <span class="badge bg-primary">ثقة {{ coaching_data.ai_insights.confidence_score }}%</span>
+                            <span class="badge bg-info">{{ coaching_data.ai_insights.model_used }}</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% for recommendation in coaching_data.coaching_recommendations %}
+                            <div class="recommendation-card p-4 mb-3">
+                                <h5 class="text-white mb-3">
+                                    <i class="fas fa-bullseye me-2"></i>{{ recommendation.area }}
+                                </h5>
+                                
+                                <div class="bg-white text-dark p-3 rounded mb-3">
+                                    <h6>التوصية:</h6>
+                                    <p class="mb-0">{{ recommendation.recommendation }}</p>
+                                </div>
+
+                                <div class="row text-white">
+                                    <div class="col-md-6">
+                                        <small><i class="fas fa-clock me-1"></i>الإطار الزمني: {{ recommendation.timeline }}</small>
+                                    </div>
+                                    <div class="col-md-6 text-end">
+                                        <small><i class="fas fa-chart-bar me-1"></i>التأثير المتوقع: {{ recommendation.expected_impact }}</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Items -->
+                            <div class="mb-4">
+                                <h6><i class="fas fa-tasks me-2"></i>خطة العمل المقترحة:</h6>
+                                {% for action in recommendation.action_items %}
+                                    <div class="action-item">
+                                        <div class="d-flex align-items-start">
+                                            <i class="fas fa-check-circle text-success me-2 mt-1"></i>
+                                            <div>
+                                                <span>{{ action }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Next Steps -->
+                <div class="card coaching-card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-route me-2"></i>الخطوات التالية
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            {% for step in coaching_data.next_steps %}
+                                <div class="col-md-4 mb-3">
+                                    <div class="text-center">
+                                        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                            {{ forloop.counter }}
+                                        </div>
+                                        <p class="mt-2 mb-0">{{ step }}</p>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Analysis Info -->
+                <div class="card coaching-card mt-3">
+                    <div class="card-header">
+                        <h6 class="mb-0">معلومات التحليل</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="mb-2">
+                                    <i class="fas fa-brain fa-2x text-primary"></i>
+                                </div>
+                                <small class="text-muted">نموذج الذكاء الاصطناعي</small>
+                                <br><strong>{{ coaching_data.ai_insights.model_used }}</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-2">
+                                    <i class="fas fa-percentage fa-2x text-success"></i>
+                                </div>
+                                <small class="text-muted">مستوى الثقة</small>
+                                <br><strong>{{ coaching_data.ai_insights.confidence_score }}%</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-2">
+                                    <i class="fas fa-list fa-2x text-info"></i>
+                                </div>
+                                <small class="text-muted">عدد التوصيات</small>
+                                <br><strong>{{ coaching_data.ai_insights.recommendations_count }}</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-2">
+                                    <i class="fas fa-database fa-2x text-warning"></i>
+                                </div>
+                                <small class="text-muted">جودة البيانات</small>
+                                <br><strong>{{ coaching_data.ai_insights.data_quality }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            {% else %}
+                <!-- Welcome State -->
+                <div class="card coaching-card">
+                    <div class="card-body text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-robot fa-5x text-primary opacity-50"></i>
+                        </div>
+                        <h4 class="mb-3">مرحباً بك في مساعدك الذكي</h4>
+                        <p class="text-muted mb-4">
+                            احصل على توجيه مخصص وتوصيات ذكية بناءً على بيانات شركتك المالية
+                        </p>
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="p-3">
+                                    <i class="fas fa-chart-line fa-2x text-primary mb-3"></i>
+                                    <h6>تحليل البيانات</h6>
+                                    <small class="text-muted">نحلل بياناتك المالية لفهم وضع شركتك</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3">
+                                    <i class="fas fa-lightbulb fa-2x text-warning mb-3"></i>
+                                    <h6>رؤى ذكية</h6>
+                                    <small class="text-muted">نقدم رؤى وتوصيات مبنية على أفضل الممارسات</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="p-3">
+                                    <i class="fas fa-target fa-2x text-success mb-3"></i>
+                                    <h6>خطط عملية</h6>
+                                    <small class="text-muted">نضع خطط عمل واضحة وقابلة للتنفيذ</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4">
+                            <button class="btn ai-badge" onclick="document.querySelector('form').scrollIntoView()">
+                                <i class="fas fa-play me-2"></i>ابدأ الآن
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sample Questions -->
+                <div class="card coaching-card mt-3">
+                    <div class="card-header">
+                        <h6 class="mb-0">أسئلة مقترحة</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="list-group list-group-flush">
+                                    <button class="list-group-item list-group-item-action border-0 sample-question" 
+                                            data-question="كيف يمكنني تحسين التدفق النقدي لشركتي؟">
+                                        <i class="fas fa-coins text-primary me-2"></i>
+                                        كيف يمكنني تحسين التدفق النقدي؟
+                                    </button>
+                                    <button class="list-group-item list-group-item-action border-0 sample-question"
+                                            data-question="ما هي أفضل استراتيجيات زيادة الإيرادات؟">
+                                        <i class="fas fa-chart-line text-success me-2"></i>
+                                        كيف أزيد الإيرادات؟
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="list-group list-group-flush">
+                                    <button class="list-group-item list-group-item-action border-0 sample-question"
+                                            data-question="كيف يمكنني تقليل التكاليف التشغيلية؟">
+                                        <i class="fas fa-cut text-warning me-2"></i>
+                                        كيف أقلل التكاليف؟
+                                    </button>
+                                    <button class="list-group-item list-group-item-action border-0 sample-question"
+                                            data-question="ما هي المؤشرات المالية الأهم لشركتي؟">
+                                        <i class="fas fa-tachometer-alt text-info me-2"></i>
+                                        ما هي أهم المؤشرات المالية؟
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Handle sample questions
+document.querySelectorAll('.sample-question').forEach(button => {
+    button.addEventListener('click', function() {
+        const question = this.dataset.question;
+        document.getElementById('id_specific_question').value = question;
+        document.querySelector('form').scrollIntoView({ behavior: 'smooth' });
+    });
+});
+
+// Form submission with loading state
+document.querySelector('form').addEventListener('submit', function() {
+    const submitButton = this.querySelector('button[type="submit"]');
+    const originalText = submitButton.innerHTML;
+    
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div> جاري التحليل...';
+    
+    // Re-enable after some time in case of error
+    setTimeout(() => {
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalText;
+    }, 30000);
+});
+</script>
+{% endblock %}

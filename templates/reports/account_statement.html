@@ -1,0 +1,319 @@
+{% extends 'base.html' %}
+
+{% block title %}كشف حساب - دفتر{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-header {
+        background: linear-gradient(135deg, #6c757d, #495057);
+        color: white;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+    }
+    .balance-positive {
+        color: #28a745;
+        font-weight: bold;
+    }
+    .balance-negative {
+        color: #dc3545;
+        font-weight: bold;
+    }
+    .balance-zero {
+        color: #6c757d;
+    }
+    .transaction-debit {
+        background-color: #f8f9fa;
+    }
+    .transaction-credit {
+        background-color: #e7f3ff;
+    }
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>كشف حساب</h2>
+                    <p class="text-muted mb-0">{{ company.name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button onclick="window.print()" class="btn btn-outline-primary">
+                        <i class="fas fa-print me-2"></i>طباعة
+                    </button>
+                    {% if report_data %}
+                        <button class="btn btn-success" onclick="exportReport('excel')">
+                            <i class="fas fa-file-excel me-2"></i>تصدير Excel
+                        </button>
+                    {% endif %}
+                    <a href="{% url 'reports:index' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>العودة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Header -->
+    {% if report_data %}
+    <div class="report-header p-4 text-center">
+        <h1 class="mb-2">{{ company.name }}</h1>
+        <h3 class="mb-1">كشف حساب</h3>
+        <h5 class="mb-1">{{ report_data.account.name_ar }}</h5>
+        <h6 class="mb-0">من {{ report_data.from_date }} إلى {{ report_data.to_date }}</h6>
+    </div>
+    {% endif %}
+
+    <!-- Filter Form -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">خيارات التقرير</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            {{ form.account.label_tag }}
+                            {{ form.account }}
+                        </div>
+                        <div class="col-md-3">
+                            {{ form.from_date.label_tag }}
+                            {{ form.from_date }}
+                        </div>
+                        <div class="col-md-3">
+                            {{ form.to_date.label_tag }}
+                            {{ form.to_date }}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search me-2"></i>إنشاء التقرير
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                {{ form.include_opening_balance }}
+                                {{ form.include_opening_balance.label_tag }}
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if report_data %}
+        <!-- Account Summary -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card border-primary">
+                    <div class="card-body text-center">
+                        <h5>الرصيد الافتتاحي</h5>
+                        <h4 class="{% if report_data.opening_balance > 0 %}balance-positive{% elif report_data.opening_balance < 0 %}balance-negative{% else %}balance-zero{% endif %}">
+                            {{ report_data.opening_balance|floatformat:2 }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-success">
+                    <div class="card-body text-center">
+                        <h5>الرصيد الختامي</h5>
+                        <h4 class="{% if report_data.closing_balance > 0 %}balance-positive{% elif report_data.closing_balance < 0 %}balance-negative{% else %}balance-zero{% endif %}">
+                            {{ report_data.closing_balance|floatformat:2 }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-info">
+                    <div class="card-body text-center">
+                        <h5>عدد الحركات</h5>
+                        <h4 class="text-info">{{ report_data.transactions|length }}</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th width="12%">التاريخ</th>
+                                <th width="25%">البيان</th>
+                                <th width="15%" class="text-end">مدين</th>
+                                <th width="15%" class="text-end">دائن</th>
+                                <th width="18%" class="text-end">الرصيد</th>
+                                <th width="15%">المرجع</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Opening Balance -->
+                            {% if report_data.opening_balance != 0 %}
+                            <tr class="table-info">
+                                <td>{{ report_data.from_date }}</td>
+                                <td><strong>الرصيد الافتتاحي</strong></td>
+                                <td class="text-end">-</td>
+                                <td class="text-end">-</td>
+                                <td class="text-end">
+                                    <strong class="{% if report_data.opening_balance > 0 %}balance-positive{% elif report_data.opening_balance < 0 %}balance-negative{% else %}balance-zero{% endif %}">
+                                        {{ report_data.opening_balance|floatformat:2 }}
+                                    </strong>
+                                </td>
+                                <td>-</td>
+                            </tr>
+                            {% endif %}
+
+                            <!-- Transactions -->
+                            {% for transaction in report_data.transactions %}
+                                <tr class="{% if transaction.debit > 0 %}transaction-debit{% elif transaction.credit > 0 %}transaction-credit{% endif %}">
+                                    <td>{{ transaction.date|date:"Y/m/d" }}</td>
+                                    <td>{{ transaction.description }}</td>
+                                    <td class="text-end">
+                                        {% if transaction.debit > 0 %}
+                                            {{ transaction.debit|floatformat:2 }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if transaction.credit > 0 %}
+                                            {{ transaction.credit|floatformat:2 }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end {% if transaction.balance > 0 %}balance-positive{% elif transaction.balance < 0 %}balance-negative{% else %}balance-zero{% endif %}">
+                                        {{ transaction.balance|floatformat:2 }}
+                                    </td>
+                                    <td>{{ transaction.journal_number }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">
+                                        <i class="fas fa-inbox fa-2x mb-3"></i><br>
+                                        لا توجد حركات في الفترة المحددة
+                                    </td>
+                                </tr>
+                            {% endfor %}
+
+                            <!-- Closing Balance -->
+                            {% if report_data.transactions %}
+                            <tr class="table-success">
+                                <td>{{ report_data.to_date }}</td>
+                                <td><strong>الرصيد الختامي</strong></td>
+                                <td class="text-end">-</td>
+                                <td class="text-end">-</td>
+                                <td class="text-end">
+                                    <strong class="{% if report_data.closing_balance > 0 %}balance-positive{% elif report_data.closing_balance < 0 %}balance-negative{% else %}balance-zero{% endif %}">
+                                        {{ report_data.closing_balance|floatformat:2 }}
+                                    </strong>
+                                </td>
+                                <td>-</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Information -->
+        <div class="row mt-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">معلومات الحساب</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>رمز الحساب:</strong> {{ report_data.account.code }}</p>
+                                <p><strong>اسم الحساب:</strong> {{ report_data.account.name_ar }}</p>
+                                <p><strong>نوع الحساب:</strong> {{ report_data.account.get_account_type_display }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                {% if report_data.account.parent %}
+                                    <p><strong>الحساب الرئيسي:</strong> {{ report_data.account.parent.name_ar }}</p>
+                                {% endif %}
+                                <p><strong>حساب نهائي:</strong> 
+                                    {% if report_data.account.is_final %}
+                                        <span class="badge bg-success">نعم</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">لا</span>
+                                    {% endif %}
+                                </p>
+                                <p><strong>نشط:</strong>
+                                    {% if report_data.account.is_active %}
+                                        <span class="badge bg-success">نعم</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">لا</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">معلومات التقرير</h6>
+                    </div>
+                    <div class="card-body">
+                        <small class="text-muted">
+                            <strong>تم إنشاؤه في:</strong> {{ now|date:"Y/m/d H:i" }}<br>
+                            <strong>العملة:</strong> {{ company.currency_default.name_ar }}<br>
+                            <strong>المستخدم:</strong> {{ user.get_full_name|default:user.username }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% if report_data %}
+    <!-- Hidden form for export -->
+    <form id="export-form" method="post" action="{% url 'reports:export' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="report_type" value="account_statement">
+        <input type="hidden" name="report_data" value="{{ report_data|default:''|safe }}">
+        <input type="hidden" name="export_format" id="export-format">
+    </form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportReport(format) {
+    document.getElementById('export-format').value = format;
+    document.getElementById('export-form').submit();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-submit form when account is changed for better UX
+    const accountField = document.getElementById('id_account');
+    if (accountField) {
+        accountField.addEventListener('change', function() {
+            // Optional: auto-submit form when account changes
+            // this.form.submit();
+        });
+    }
+});
+</script>
+{% endblock %}

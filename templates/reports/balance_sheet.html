@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+
+{% block title %}الميزانية العمومية - دفتر{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-header {
+        background: linear-gradient(135deg, #17a2b8, #138496);
+        color: white;
+        border-radius: 0.5rem;
+        margin-bottom: 2rem;
+    }
+    .balance-indicator {
+        font-size: 1.1em;
+        font-weight: bold;
+    }
+    .balanced {
+        color: #28a745;
+    }
+    .unbalanced {
+        color: #dc3545;
+    }
+    .section-header {
+        background-color: #f8f9fa;
+        font-weight: bold;
+    }
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>الميزانية العمومية</h2>
+                    <p class="text-muted mb-0">{{ company.name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button onclick="window.print()" class="btn btn-outline-primary">
+                        <i class="fas fa-print me-2"></i>طباعة
+                    </button>
+                    {% if report_data %}
+                        <button class="btn btn-success" onclick="exportReport('excel')">
+                            <i class="fas fa-file-excel me-2"></i>تصدير Excel
+                        </button>
+                    {% endif %}
+                    <a href="{% url 'reports:index' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>العودة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Header -->
+    <div class="report-header p-4 text-center">
+        <h1 class="mb-2">{{ company.name }}</h1>
+        <h3 class="mb-1">الميزانية العمومية</h3>
+        {% if report_data %}
+            <h5 class="mb-0">كما في {{ report_data.as_of_date }}</h5>
+        {% endif %}
+    </div>
+
+    <!-- Filter Form -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">خيارات التقرير</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            {{ form.as_of_date.label_tag }}
+                            {{ form.as_of_date }}
+                        </div>
+                        <div class="col-md-3">
+                            {{ form.comparison_date.label_tag }}
+                            {{ form.comparison_date }}
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-check">
+                                {{ form.include_zero_balances }}
+                                {{ form.include_zero_balances.label_tag }}
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-search me-2"></i>إنشاء التقرير
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if report_data %}
+        <!-- Balance Status -->
+        <div class="row mb-3">
+            <div class="col-12 text-center">
+                {% if report_data.is_balanced %}
+                    <span class="balance-indicator balanced">
+                        <i class="fas fa-check-circle me-2"></i>الميزانية متوازنة
+                    </span>
+                {% else %}
+                    <span class="balance-indicator unbalanced">
+                        <i class="fas fa-exclamation-triangle me-2"></i>الميزانية غير متوازنة
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Balance Sheet -->
+        <div class="row">
+            <!-- Assets -->
+            <div class="col-md-6">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead class="table-primary">
+                            <tr>
+                                <th colspan="2" class="text-center">الأصول</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Current Assets -->
+                            <tr class="section-header">
+                                <td colspan="2">الأصول المتداولة</td>
+                            </tr>
+                            {% for asset in report_data.assets.current_assets %}
+                                <tr>
+                                    <td>{{ asset.account_name }}</td>
+                                    <td class="text-end">{{ asset.amount|floatformat:2 }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد أصول متداولة</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="table-light">
+                                <td><strong>إجمالي الأصول المتداولة</strong></td>
+                                <td class="text-end"><strong>{{ report_data.total_current_assets|floatformat:2 }}</strong></td>
+                            </tr>
+                            
+                            <!-- Fixed Assets -->
+                            <tr class="section-header">
+                                <td colspan="2">الأصول الثابتة</td>
+                            </tr>
+                            {% for asset in report_data.assets.fixed_assets %}
+                                <tr>
+                                    <td>{{ asset.account_name }}</td>
+                                    <td class="text-end">{{ asset.amount|floatformat:2 }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد أصول ثابتة</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="table-light">
+                                <td><strong>إجمالي الأصول الثابتة</strong></td>
+                                <td class="text-end"><strong>{{ report_data.total_fixed_assets|floatformat:2 }}</strong></td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="table-success">
+                            <tr>
+                                <td><strong>إجمالي الأصول</strong></td>
+                                <td class="text-end"><strong>{{ report_data.total_assets|floatformat:2 }}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Liabilities and Equity -->
+            <div class="col-md-6">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead class="table-warning">
+                            <tr>
+                                <th colspan="2" class="text-center">الخصوم وحقوق الملكية</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Current Liabilities -->
+                            <tr class="section-header">
+                                <td colspan="2">الخصوم المتداولة</td>
+                            </tr>
+                            {% for liability in report_data.liabilities.current_liabilities %}
+                                <tr>
+                                    <td>{{ liability.account_name }}</td>
+                                    <td class="text-end">{{ liability.amount|floatformat:2 }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد خصوم متداولة</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="table-light">
+                                <td><strong>إجمالي الخصوم المتداولة</strong></td>
+                                <td class="text-end"><strong>{{ report_data.total_current_liabilities|floatformat:2 }}</strong></td>
+                            </tr>
+
+                            <!-- Long-term Liabilities -->
+                            <tr class="section-header">
+                                <td colspan="2">الخصوم طويلة الأجل</td>
+                            </tr>
+                            {% for liability in report_data.liabilities.long_term_liabilities %}
+                                <tr>
+                                    <td>{{ liability.account_name }}</td>
+                                    <td class="text-end">{{ liability.amount|floatformat:2 }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد خصوم طويلة الأجل</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="table-light">
+                                <td><strong>إجمالي الخصوم طويلة الأجل</strong></td>
+                                <td class="text-end"><strong>{{ report_data.total_long_term_liabilities|floatformat:2 }}</strong></td>
+                            </tr>
+
+                            <!-- Equity -->
+                            <tr class="section-header">
+                                <td colspan="2">حقوق الملكية</td>
+                            </tr>
+                            {% for equity in report_data.equity %}
+                                <tr>
+                                    <td>{{ equity.account_name }}</td>
+                                    <td class="text-end">{{ equity.amount|floatformat:2 }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">لا توجد حقوق ملكية</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="table-light">
+                                <td><strong>إجمالي حقوق الملكية</strong></td>
+                                <td class="text-end"><strong>{{ report_data.total_equity|floatformat:2 }}</strong></td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="table-success">
+                            <tr>
+                                <td><strong>إجمالي الخصوم وحقوق الملكية</strong></td>
+                                <td class="text-end"><strong>{{ report_data.total_liabilities_equity|floatformat:2 }}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="row mt-4">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">ملخص الميزانية</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-6">
+                                <h4 class="text-primary">{{ report_data.total_assets|floatformat:2 }}</h4>
+                                <small class="text-muted">إجمالي الأصول</small>
+                            </div>
+                            <div class="col-md-6">
+                                <h4 class="text-warning">{{ report_data.total_liabilities_equity|floatformat:2 }}</h4>
+                                <small class="text-muted">إجمالي الخصوم وحقوق الملكية</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">معلومات التقرير</h6>
+                    </div>
+                    <div class="card-body">
+                        <small class="text-muted">
+                            <strong>تم إنشاؤه في:</strong> {{ now|date:"Y/m/d H:i" }}<br>
+                            <strong>العملة:</strong> {{ company.currency_default.name_ar }}<br>
+                            <strong>المستخدم:</strong> {{ user.get_full_name|default:user.username }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+{% if report_data %}
+    <!-- Hidden form for export -->
+    <form id="export-form" method="post" action="{% url 'reports:export' %}" style="display: none;">
+        {% csrf_token %}
+        <input type="hidden" name="report_type" value="balance_sheet">
+        <input type="hidden" name="report_data" value="{{ report_data|default:''|safe }}">
+        <input type="hidden" name="export_format" id="export-format">
+    </form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportReport(format) {
+    document.getElementById('export-format').value = format;
+    document.getElementById('export-form').submit();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رمز التحقق - دفتر</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        .content {
+            padding: 40px 30px;
+            text-align: center;
+        }
+        .otp-code {
+            background-color: #f1f5f9;
+            border: 2px dashed #2563eb;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #2563eb;
+            letter-spacing: 5px;
+        }
+        .info {
+            background-color: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .footer {
+            background-color: #f8fafc;
+            padding: 20px 30px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
+        }
+        .greeting {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>دفتر</h1>
+            <p>نظام المحاسبة الشامل</p>
+        </div>
+        
+        <div class="content">
+            <div class="greeting">
+                مرحباً {{ user.get_full_name|default:user.username }}،
+            </div>
+            
+            <p>تم طلب رمز التحقق لحسابك في نظام دفتر.</p>
+            
+            <p><strong>رمز التحقق الخاص بك:</strong></p>
+            
+            <div class="otp-code">
+                {{ otp_code }}
+            </div>
+            
+            <div class="info">
+                <strong>مهم:</strong> هذا الرمز صالح لمدة {{ expires_minutes }} دقيقة فقط.
+            </div>
+            
+            <p>إذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة بأمان.</p>
+            
+            <p>شكراً لاستخدامك نظام دفتر!</p>
+        </div>
+        
+        <div class="footer">
+            <p>
+                هذه رسالة تلقائية، يرجى عدم الرد عليها.<br>
+                © {{ "now"|date:"Y" }} نظام دفتر - جميع الحقوق محفوظة
+            </p>
+        </div>
+    </div>
+</body>
+</html>

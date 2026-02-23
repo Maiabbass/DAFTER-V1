@@ -1,0 +1,274 @@
+{% extends 'base.html' %}
+
+{% block title %}فاتورة رقم {{ invoice.serial_number }} - دفتر{% endblock %}
+
+{% block extra_css %}
+<style>
+    .invoice-header {
+        background: linear-gradient(135deg, var(--primary-color), #3b82f6);
+        color: white;
+        border-radius: 0.5rem 0.5rem 0 0;
+    }
+    .status-badge {
+        font-size: 0.875rem;
+    }
+    .invoice-details th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    .print-section {
+        background-color: white;
+    }
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .print-section {
+            box-shadow: none !important;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Actions -->
+    <div class="row mb-4 no-print">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>فاتورة رقم {{ invoice.serial_number }}</h2>
+                    <p class="text-muted mb-0">{{ company.name }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button onclick="window.print()" class="btn btn-outline-primary">
+                        <i class="fas fa-print me-2"></i>طباعة
+                    </button>
+                    {% if invoice.status == 'draft' %}
+                        <a href="{% url 'invoices:edit' invoice.pk %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-edit me-2"></i>تعديل
+                        </a>
+                        <form method="post" action="{% url 'invoices:post' invoice.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success" onclick="return confirm('هل أنت متأكد من ترحيل هذه الفاتورة؟')">
+                                <i class="fas fa-check me-2"></i>ترحيل
+                            </button>
+                        </form>
+                        <a href="{% url 'invoices:delete' invoice.pk %}" class="btn btn-outline-danger">
+                            <i class="fas fa-trash me-2"></i>حذف
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'invoices:list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-right me-2"></i>العودة
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invoice Card -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card print-section">
+                <!-- Invoice Header -->
+                <div class="invoice-header p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h3 class="mb-1">{{ invoice.get_invoice_type_display }}</h3>
+                            <h4 class="mb-0">رقم {{ invoice.serial_number }}</h4>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            {% if invoice.status == 'draft' %}
+                                <span class="badge bg-warning status-badge fs-6">{{ invoice.get_status_display }}</span>
+                            {% elif invoice.status == 'posted' %}
+                                <span class="badge bg-success status-badge fs-6">{{ invoice.get_status_display }}</span>
+                            {% else %}
+                                <span class="badge bg-danger status-badge fs-6">{{ invoice.get_status_display }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Invoice Information -->
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <table class="table table-borderless invoice-details">
+                                <tr>
+                                    <th width="40%">الحساب:</th>
+                                    <td>{{ invoice.account.name_ar }}</td>
+                                </tr>
+                                <tr>
+                                    <th>التاريخ:</th>
+                                    <td>{{ invoice.date|date:"Y/m/d" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>طريقة الدفع:</th>
+                                    <td>{{ invoice.get_payment_method_display }}</td>
+                                </tr>
+                                {% if invoice.cash_account %}
+                                <tr>
+                                    <th>حساب النقدية:</th>
+                                    <td>{{ invoice.cash_account.name_ar }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless invoice-details">
+                                <tr>
+                                    <th width="40%">العملة:</th>
+                                    <td>{{ invoice.currency.name_ar }} ({{ invoice.currency.symbol }})</td>
+                                </tr>
+                                <tr>
+                                    <th>سعر الصرف:</th>
+                                    <td>{{ invoice.currency_rate|floatformat:6 }}</td>
+                                </tr>
+                                {% if invoice.posted_at %}
+                                <tr>
+                                    <th>تاريخ الترحيل:</th>
+                                    <td>{{ invoice.posted_at|date:"Y/m/d H:i" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>رحل بواسطة:</th>
+                                    <td>{{ invoice.posted_by.get_full_name|default:invoice.posted_by.username }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Invoice Lines -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5>أسطر الفاتورة</h5>
+                            {% if lines %}
+                                <div class="table-responsive">
+                                    <table class="table table-bordered">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th width="5%">#</th>
+                                                <th width="35%">الصنف</th>
+                                                <th width="10%">الكمية</th>
+                                                <th width="15%">سعر الوحدة</th>
+                                                <th width="20%">الإجمالي</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for line in lines %}
+                                                <tr>
+                                                    <td>{{ line.line_number }}</td>
+                                                    <td>
+                                                        <strong>{{ line.material.name_ar }}</strong>
+                                                        {% if line.material.sku %}
+                                                            <br><small class="text-muted">{{ line.material.sku }}</small>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-center">
+                                                        {{ line.quantity|floatformat:3 }}
+                                                        <br><small class="text-muted">{{ line.material.unit_of_measure }}</small>
+                                                    </td>
+                                                    <td class="text-end">{{ line.unit_price|floatformat:2 }}</td>
+                                                    <td class="text-end"><strong>{{ line.line_total|floatformat:2 }}</strong></td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>لا توجد أسطر في هذه الفاتورة
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Invoice Totals -->
+                    <div class="row">
+                        <div class="col-md-8">
+                            {% if invoice.notes %}
+                                <div class="card bg-light">
+                                    <div class="card-header">
+                                        <h6 class="mb-0">ملاحظات</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="mb-0">{{ invoice.notes|linebreaks }}</p>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-body">
+                                    <table class="table table-borderless mb-0">
+                                        <tr>
+                                            <th>المجموع الفرعي:</th>
+                                            <td class="text-end">{{ invoice.subtotal|floatformat:2 }} {{ invoice.currency.symbol }}</td>
+                                        </tr>
+                                        {% if invoice.discount_amount > 0 %}
+                                        <tr>
+                                            <th>
+                                                خصم 
+                                                {% if invoice.discount_type == 'percent' %}
+                                                    ({{ invoice.discount_value }}%):
+                                                {% else %}
+                                                    :
+                                                {% endif %}
+                                            </th>
+                                            <td class="text-end text-danger">-{{ invoice.discount_amount|floatformat:2 }} {{ invoice.currency.symbol }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        {% if invoice.tax_amount > 0 %}
+                                        <tr>
+                                            <th>ضريبة:</th>
+                                            <td class="text-end">{{ invoice.tax_amount|floatformat:2 }} {{ invoice.currency.symbol }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        <tr class="table-active">
+                                            <th><strong>الإجمالي:</strong></th>
+                                            <td class="text-end"><strong>{{ invoice.total_amount|floatformat:2 }} {{ invoice.currency.symbol }}</strong></td>
+                                        </tr>
+                                        {% if invoice.currency != invoice.company.currency_default %}
+                                        <tr>
+                                            <th>بالعملة الأساسية:</th>
+                                            <td class="text-end text-muted">{{ invoice.total_in_base_currency|floatformat:2 }} {{ invoice.company.currency_default.symbol }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        {% if invoice.paid_amount > 0 %}
+                                        <tr>
+                                            <th>المدفوع:</th>
+                                            <td class="text-end text-success">{{ invoice.paid_amount|floatformat:2 }} {{ invoice.currency.symbol }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>المتبقي:</th>
+                                            <td class="text-end text-warning">{{ invoice.remaining_amount|floatformat:2 }} {{ invoice.currency.symbol }}</td>
+                                        </tr>
+                                        {% endif %}
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Creation Info -->
+                    <div class="row mt-4 pt-3 border-top no-print">
+                        <div class="col-12">
+                            <div class="d-flex justify-content-between text-muted small">
+                                <div>
+                                    أنشئت في: {{ invoice.created_at|date:"Y/m/d H:i" }}
+                                    {% if invoice.created_by %}
+                                        بواسطة {{ invoice.created_by.get_full_name|default:invoice.created_by.username }}
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    آخر تحديث: {{ invoice.updated_at|date:"Y/m/d H:i" }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
